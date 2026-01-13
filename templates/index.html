@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IATA Cargo Invoice Extractor - Professional</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF6B35',
+                        primaryDark: '#E55A2B',
+                        secondary: '#004E89',
+                        accent: '#F77F00',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            overflow-x: hidden;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #FF6B35 0%, #F77F00 100%);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #FF6B35 0%, #F77F00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .card {
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #FF6B35;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: #2a2a2a;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 5px;
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 95%;
+            max-height: 90%;
+            overflow: auto;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        table th {
+            background: linear-gradient(135deg, #004E89 0%, #006BB3 100%);
+            color: white;
+            font-weight: 600;
+            padding: 16px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(247, 127, 0, 0.1) 100%);
+            border: 2px solid rgba(255, 107, 53, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #FF6B35 0%, #F77F00 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #004E89 0%, #006BB3 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 78, 137, 0.3);
+        }
+
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .image-gallery img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .image-gallery img:hover {
+            transform: scale(1.05);
+        }
+
+        .footer {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-2xl">
+        <div class="container mx-auto px-6 py-10">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
+                        <i class="fas fa-plane-departure text-4xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-4xl lg:text-5xl font-black tracking-tight">
+                            IATA Cargo Extractor
+                        </h1>
+                        <p class="text-white/90 mt-2 text-lg font-medium">
+                            <i class="fas fa-robot mr-2"></i>
+                            Extraction automatique intelligente avec OCR
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="status-badge"
+                        class="bg-white/20 backdrop-blur-sm px-6 py-3 rounded-xl flex items-center gap-3">
+                        <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+                        <span class="font-semibold">Vérification...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-12">
+
+        <!-- Section 1: Upload -->
+        <section id="upload-section" class="mb-16 fade-in">
+            <div class="bg-white rounded-3xl shadow-2xl p-10 card">
+                <div class="flex items-center gap-5 mb-8">
+                    <div class="bg-gradient-to-br from-primary to-accent p-5 rounded-2xl shadow-lg">
+                        <i class="fas fa-cloud-upload-alt text-white text-4xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Étape 1: Upload des Fichiers PDF</h2>
+                        <p class="text-gray-600 text-lg mt-1">Glissez-déposez ou sélectionnez vos factures cargo</p>
+                    </div>
+                </div>
+
+                <div id="drop-zone"
+                    class="border-4 border-dashed border-gray-300 rounded-2xl p-16 text-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300">
+                    <i class="fas fa-file-pdf text-8xl text-gray-400 mb-6"></i>
+                    <p class="text-2xl font-bold text-gray-700 mb-3">Cliquez ou glissez vos PDFs ici</p>
+                    <p class="text-gray-500 text-lg">Maximum 200MB par fichier • Format PDF uniquement</p>
+                    <input type="file" id="file-input" multiple accept=".pdf" class="hidden">
+                    <button id="browse-btn"
+                        class="mt-6 btn-primary text-white font-bold py-4 px-10 rounded-xl shadow-lg">
+                        <i class="fas fa-folder-open mr-2"></i>
+                        Parcourir les fichiers
+                    </button>
+                </div>
+
+                <div id="files-list" class="mt-8 space-y-4 hidden"></div>
+            </div>
+        </section>
+
+        <!-- Section 2: Configuration -->
+        <section id="config-section" class="mb-16 hidden">
+            <div class="bg-white rounded-3xl shadow-2xl p-10 card">
+                <div class="flex items-center gap-5 mb-8">
+                    <div class="bg-gradient-to-br from-secondary to-blue-600 p-5 rounded-2xl shadow-lg">
+                        <i class="fas fa-cogs text-white text-4xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Étape 2: Configuration de l'Extraction</h2>
+                        <p class="text-gray-600 text-lg mt-1">Configurez les paramètres d'extraction pour chaque PDF</p>
+                    </div>
+                </div>
+
+                <!-- DPI Configuration -->
+                <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-8 mb-8 border-2 border-gray-200">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <label class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fas fa-image text-primary"></i>
+                                Résolution DPI (Qualité OCR)
+                            </label>
+                            <p class="text-gray-600 mt-1">Plus élevé = meilleure qualité mais plus lent</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="dpi-value" class="text-5xl font-black gradient-text">200</span>
+                            <p class="text-gray-500 text-sm mt-1">DPI</p>
+                        </div>
+                    </div>
+                    <input type="range" id="dpi-slider" min="100" max="300" step="10" value="200"
+                        class="w-full h-3 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-primary">
+                    <div class="flex justify-between text-sm text-gray-500 mt-2">
+                        <span>100 (Rapide)</span>
+                        <span>200 (Recommandé)</span>
+                        <span>300 (Haute qualité)</span>
+                    </div>
+                </div>
+
+                <!-- PDF Configuration -->
+                <div id="pdf-config-list" class="space-y-6"></div>
+
+                <!-- Action Buttons -->
+                <div class="mt-10 flex gap-4 flex-wrap">
+                    <button id="start-extraction-btn"
+                        class="flex-1 min-w-[300px] btn-primary text-white font-bold py-5 px-10 rounded-xl shadow-xl text-xl">
+                        <i class="fas fa-rocket mr-3 text-2xl"></i>
+                        Démarrer l'Extraction
+                    </button>
+                    <button id="reset-btn"
+                        class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-5 px-10 rounded-xl transition-all duration-300 text-xl">
+                        <i class="fas fa-redo mr-2"></i>
+                        Réinitialiser
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Processing -->
+        <section id="processing-section" class="mb-16 hidden">
+            <div class="bg-white rounded-3xl shadow-2xl p-10">
+                <div class="flex items-center gap-5 mb-8">
+                    <div class="loading-spinner"></div>
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Traitement en cours...</h2>
+                        <p class="text-gray-600 text-lg mt-1">Veuillez patienter pendant l'extraction des données</p>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-8">
+                    <div class="flex justify-between text-sm font-semibold text-gray-700 mb-3">
+                        <span id="progress-text">Initialisation...</span>
+                        <span id="progress-percent" class="gradient-text">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-6 overflow-hidden shadow-inner">
+                        <div id="progress-bar"
+                            class="gradient-bg h-6 rounded-full transition-all duration-500 flex items-center justify-end pr-4"
+                            style="width: 0%">
+                            <span class="text-white text-xs font-bold"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xl font-bold text-gray-800">
+                            <i class="fas fa-terminal mr-2 text-primary"></i>
+                            Logs d'Extraction
+                        </h3>
+                        <button id="clear-logs-btn" class="text-sm text-gray-600 hover:text-gray-800">
+                            <i class="fas fa-trash mr-1"></i>Effacer
+                        </button>
+                    </div>
+                    <div id="log-output" class="log-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Results -->
+        <section id="results-section" class="mb-16 hidden">
+            <div class="bg-white rounded-3xl shadow-2xl p-10">
+                <div class="flex items-center gap-5 mb-8">
+                    <div class="bg-gradient-to-br from-green-400 to-green-600 p-5 rounded-2xl shadow-lg">
+                        <i class="fas fa-check-circle text-white text-4xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Extraction Terminée avec Succès!</h2>
+                        <p class="text-gray-600 text-lg mt-1">Vos données sont prêtes</p>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div id="stats-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10"></div>
+
+                <!-- Tabs -->
+                <div class="mb-8">
+                    <div class="flex border-b-2 border-gray-200 mb-6">
+                        <button
+                            class="tab-btn active px-8 py-4 font-bold text-lg border-b-4 border-primary text-primary"
+                            data-tab="downloads">
+                            <i class="fas fa-download mr-2"></i>Téléchargements
+                        </button>
+                        <button class="tab-btn px-8 py-4 font-bold text-lg text-gray-500 hover:text-gray-800"
+                            data-tab="preview-iata">
+                            <i class="fas fa-table mr-2"></i>Aperçu IATA
+                        </button>
+                        <button class="tab-btn px-8 py-4 font-bold text-lg text-gray-500 hover:text-gray-800"
+                            data-tab="preview-accounting">
+                            <i class="fas fa-calculator mr-2"></i>Aperçu Comptabilité
+                        </button>
+                        <button class="tab-btn px-8 py-4 font-bold text-lg text-gray-500 hover:text-gray-800"
+                            data-tab="images">
+                            <i class="fas fa-images mr-2"></i>Images Générées
+                        </button>
+                    </div>
+
+                    <!-- Tab Contents -->
+                    <div id="tab-downloads" class="tab-content">
+                        <div class="space-y-4">
+                            <button id="download-iata-btn"
+                                class="w-full btn-secondary text-white font-bold py-6 px-8 rounded-xl shadow-lg flex items-center gap-4 hover:scale-[1.02] transition-transform">
+                                <i class="fas fa-file-excel text-4xl"></i>
+                                <div class="text-left flex-1">
+                                    <div class="text-sm opacity-90">Fichier 1 - Extraction IATA Complète</div>
+                                    <div class="text-xl">Télécharger le fichier Excel IATA</div>
+                                </div>
+                                <i class="fas fa-arrow-down text-2xl"></i>
+                            </button>
+
+                            <button id="download-accounting-btn"
+                                class="w-full btn-primary text-white font-bold py-6 px-8 rounded-xl shadow-lg flex items-center gap-4 hover:scale-[1.02] transition-transform">
+                                <i class="fas fa-file-excel text-4xl"></i>
+                                <div class="text-left flex-1">
+                                    <div class="text-sm opacity-90">Fichier 2 - Format Comptabilité</div>
+                                    <div class="text-xl">Télécharger le fichier Excel Comptabilité</div>
+                                </div>
+                                <i class="fas fa-arrow-down text-2xl"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="tab-preview-iata" class="tab-content hidden">
+                        <div class="table-container bg-white rounded-xl shadow-lg">
+                            <table id="preview-table-iata">
+                                <thead></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="tab-preview-accounting" class="tab-content hidden">
+                        <div class="table-container bg-white rounded-xl shadow-lg">
+                            <table id="preview-table-accounting">
+                                <thead></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="tab-images" class="tab-content hidden">
+                        <div id="image-gallery" class="image-gallery"></div>
+                    </div>
+                </div>
+
+                <button id="new-extraction-btn"
+                    class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-4 px-6 rounded-xl transition-all duration-300 text-lg">
+                    <i class="fas fa-plus-circle mr-2"></i>
+                    Nouvelle Extraction
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer py-12 mt-20">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i class="fas fa-plane-departure text-primary"></i>
+                        IATA Extractor
+                    </h3>
+                    <p class="text-gray-400 leading-relaxed">
+                        Solution professionnelle d'extraction automatique de données depuis les factures cargo IATA.
+                    </p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4">Technologies</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Python Flask</li>
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Tesseract OCR</li>
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>OpenCV</li>
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Tailwind CSS</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4">Support</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><i class="fas fa-file-pdf text-red-400 mr-2"></i>Format PDF uniquement</li>
+                        <li><i class="fas fa-language text-blue-400 mr-2"></i>OCR multilingue</li>
+                        <li><i class="fas fa-table text-green-400 mr-2"></i>Export Excel</li>
+                        <li><i class="fas fa-shield-alt text-yellow-400 mr-2"></i>Traitement sécurisé</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 pt-8 text-center">
+                <p class="text-gray-400">
+                    <i class="fas fa-code mr-2"></i>
+                    © 2026 IATA Cargo Invoice Extractor - Tous droits réservés
+                </p>
+                <p class="text-gray-500 text-sm mt-2">
+                    Développé avec <i class="fas fa-heart text-red-500"></i> pour l'industrie du fret aérien
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal pour Image Viewer -->
+    <div id="image-modal" class="modal">
+        <div class="modal-content max-w-6xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold" id="image-modal-title">Visualisation Image</h3>
+                <button onclick="closeImageModal()" class="text-gray-500 hover:text-gray-800 text-3xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <img id="image-modal-content" src="" alt="Image" class="w-full rounded-lg shadow-lg">
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+</body>
+
+</html>
